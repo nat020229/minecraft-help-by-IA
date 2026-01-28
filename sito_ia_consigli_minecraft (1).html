@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MineConsigli AI</title>
+  <style>
+    @import url('https://fonts.cdnfonts.com/css/minecraft-4');
+
+    body {
+      font-family: 'Minecraft', Arial, sans-serif;
+      background:
+        linear-gradient(rgba(0,0,0,0.45), rgba(0,0,0,0.45)),
+        url('background.png') center/cover no-repeat fixed;
+      color: #fff;
+      margin: 0;
+    }
+
+    header {
+      text-align: center;
+      padding: 16px;
+      background: rgba(0,0,0,0.7);
+      border-bottom: 4px solid #3c8527;
+    }
+
+    main {
+      max-width: 1000px;
+      margin: 20px auto;
+      background: rgba(0,0,0,0.75);
+      padding: 18px;
+      border-radius: 12px;
+    }
+
+    h1 { color: #6ee76e; margin: 8px 0; }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    select, input, button {
+      width: 100%;
+      padding: 12px;
+      border-radius: 8px;
+      border: none;
+      font-size: 16px;
+      font-family: inherit;
+    }
+
+    button {
+      background: #6ee76e;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    button:hover { background: #57c957; }
+
+    .chat {
+      margin-top: 16px;
+      max-height: 360px;
+      overflow-y: auto;
+    }
+
+    .msg {
+      margin: 8px 0;
+      padding: 12px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 8px;
+      line-height: 1.6;
+      animation: fadeIn 0.25s ease-in;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .toggles {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      margin-top: 8px;
+      font-size: 14px;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    footer {
+      text-align: center;
+      padding: 12px;
+      opacity: 0.8;
+      font-size: 13px;
+    }
+
+    /* 📱 Mobile perfetto */
+    @media (max-width: 700px) {
+      main { margin: 10px; }
+      .controls { grid-template-columns: 1fr; }
+      .row { grid-template-columns: 1fr; }
+      h1 { font-size: 20px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>⛏️ MineConsigli AI</h1>
+    <p>Minecraft • Java & Bedrock • Mods • Multilingual</p>
+  </header>
+
+  <main>
+    <div class="controls">
+      <select id="lingua">
+        <option value="auto">🌍 Auto</option>
+        <option value="it">Italiano</option>
+        <option value="en">English</option>
+        <option value="es">Español</option>
+        <option value="fr">Français</option>
+        <option value="de">Deutsch</option>
+        <option value="pt">Português</option>
+      </select>
+
+      <select id="edizione">
+        <option value="java">Java</option>
+        <option value="bedrock">Bedrock</option>
+      </select>
+
+      <button onclick="clearChat()">🧹 Clear</button>
+    </div>
+
+    <div class="row">
+      <input type="text" id="domanda" placeholder="Ask anything about Minecraft..." />
+      <button onclick="rispondi()">Send</button>
+    </div>
+
+    <div class="toggles">
+      <label><input type="checkbox" id="sound" checked /> 🔊 Sound</label>
+      <label><input type="checkbox" id="memory" checked /> 💾 Memory</label>
+    </div>
+
+    <div class="chat" id="chat"></div>
+  </main>
+
+  <footer>
+    IA dedicata SOLO a Minecraft (vanilla, mods, server, boss, farm)
+  </footer>
+
+  <!-- 🔊 Suono (metti click.mp3 nella stessa cartella) -->
+  <audio id="clickSound" src="click.mp3" preload="auto"></audio>
+
+  <script>
+    // 💾 Memoria persistente (localStorage)
+    const chatEl = document.getElementById('chat');
+    const saved = JSON.parse(localStorage.getItem('mine_chat') || '[]');
+    saved.forEach(m => addMsg(m, false));
+
+    function rispondi() {
+      const q = document.getElementById('domanda').value.trim().toLowerCase();
+      if (!q) return;
+      const langSel = document.getElementById('lingua').value;
+      const ed = document.getElementById('edizione').value;
+      const useSound = document.getElementById('sound').checked;
+      const useMemory = document.getElementById('memory').checked;
+
+      addMsg('👤 ' + q);
+      if (useSound) document.getElementById('clickSound').play().catch(()=>{});
+
+      const lang = langSel === 'auto' ? (/[a-z]/.test(q) ? 'en' : 'it') : langSel;
+      let r = '';
+
+      if (q.includes('mod')) {
+        r = {
+          it: `Le mod ampliano Minecraft con nuovi blocchi, mob e meccaniche. In Java si usano Forge o Fabric; in Bedrock ci sono addon. Mod famose: OptiFine, JEI, Create, Pixelmon, Biomes O' Plenty, Sodium.` ,
+          en: `Mods expand Minecraft with new blocks, mobs and mechanics. Java uses Forge or Fabric; Bedrock uses addons. Popular mods: OptiFine, JEI, Create, Pixelmon, Biomes O' Plenty, Sodium.`
+        }[lang];
+      } else if (q.includes('dragon') || q.includes('end')) {
+        r = {
+          it: `L'Ender Dragon è il boss finale. Distruggi i cristalli, usa pozioni di caduta lenta e arco. In ${ed} le meccaniche sono simili.` ,
+          en: `The Ender Dragon is the final boss. Destroy crystals first, use slow falling potions and a bow. Mechanics are similar in ${ed}.`
+        }[lang];
+      } else if (q.includes('wither')) {
+        r = {
+          it: `Il Wither è molto pericoloso. Evocalo sottoterra e usa Smite V. In Bedrock è più forte che in Java.` ,
+          en: `The Wither is very dangerous. Spawn it underground and use Smite V. In Bedrock it is stronger than Java.`
+        }[lang];
+      } else if (q.includes('farm')) {
+        r = {
+          it: `Le farm automatiche forniscono risorse infinite. Usa design compatibili con ${ed} per evitare bug.` ,
+          en: `Automatic farms provide infinite resources. Use designs compatible with ${ed} to avoid bugs.`
+        }[lang];
+      } else {
+        r = {
+          it: 'Posso rispondere a tutto su Minecraft: vanilla, mod, server, boss, farm, redstone e aggiornamenti.',
+          en: 'I can answer anything about Minecraft: vanilla, mods, servers, bosses, farms, redstone and updates.'
+        }[lang];
+      }
+
+      setTimeout(() => addMsg('🤖 ' + r), 350);
+      document.getElementById('domanda').value = '';
+
+      if (useMemory) saveChat();
+    }
+
+    function addMsg(text, save = true) {
+      const d = document.createElement('div');
+      d.className = 'msg';
+      d.textContent = text;
+      chatEl.appendChild(d);
+      chatEl.scrollTop = chatEl.scrollHeight;
+      if (save) saveChat();
+    }
+
+    function saveChat() {
+      const msgs = [...document.querySelectorAll('.msg')].map(m => m.textContent);
+      localStorage.setItem('mine_chat', JSON.stringify(msgs));
+    }
+
+    function clearChat() {
+      chatEl.innerHTML = '';
+      localStorage.removeItem('mine_chat');
+    }
+  </script>
+</body>
+</html>
